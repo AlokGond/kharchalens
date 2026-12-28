@@ -12,9 +12,9 @@ KharchaLens takes the opposite trade. You paste only the lines you choose, analy
 
 ## Privacy-first design
 
-- **No backend, no APIs, no keys, no CDN** — the page is fully self-contained static files.
+- **No backend, no APIs, no keys** — the app is static files; parsing, categorization and charts all run locally.
 - **All data stays in `localStorage`** on your device: transactions, budgets, and your savings goal.
-- **No analytics, no fonts, no third-party requests** of any kind.
+- **No analytics and no tracking.** The only third-party request is the Google Fonts stylesheet (Space Grotesk + IBM Plex Sans); no transaction data is ever sent anywhere, and the page falls back to system fonts offline.
 - **One-click exit:** “Clear all data” wipes everything; “Export categorized CSV” lets you take your data with you.
 - The categorization engine is transparent — every transaction shows the keyword that matched and a confidence score, and you can override any category.
 
@@ -31,13 +31,13 @@ KharchaLens takes the opposite trade. You paste only the lines you choose, analy
 - **Category budgets** — editable limits, progress bars, 80% warnings and over-budget alerts, persisted locally
 - **Savings goal tracker** — target + amount saved, with projected completion date from your average monthly savings
 - **Indian formatting** throughout (₹, lakh-style digit grouping: ₹12,34,567)
-- **Glassmorphism dark UI**, responsive and mobile-friendly
+- **Ledger-style light UI** (see Design below), responsive down to small phones with no horizontal scrolling
 
 ## Tech stack
 
 | Layer | Choice |
 |---|---|
-| Markup / styling | Semantic HTML5, modern CSS (glassmorphism, CSS custom properties, responsive grid) |
+| Markup / styling | Semantic HTML5, modern CSS (custom properties, 12-column responsive grid, Space Grotesk + IBM Plex Sans) |
 | Logic | Vanilla JavaScript (ES modules) — no framework, no build step |
 | Charts | Hand-rolled SVG (donut via `stroke-dasharray`, grouped bar trend) |
 | Storage | Browser `localStorage` only |
@@ -50,7 +50,7 @@ KharchaLens takes the opposite trade. You paste only the lines you choose, analy
 kharchalens/
 ├── index.html          # Page structure and UI regions
 ├── css/
-│   └── styles.css      # Glassmorphism dark theme, responsive layout
+│   └── styles.css      # Ledger/statement theme, responsive layout
 ├── js/
 │   ├── logic.mjs       # Pure logic: SMS/CSV parsers, categorizer,
 │   │                   #   aggregation, budget checks, goal projection,
@@ -63,6 +63,16 @@ kharchalens/
 ```
 
 The key design decision is the split between `logic.mjs` (pure, testable, environment-agnostic) and `app.js` (browser-only rendering and persistence). The same parser/categorizer code that runs in the page is imported directly by the Node test suite — no mocks, no duplication.
+
+## Design
+
+KharchaLens is styled as **a personal ledger / bank statement reimagined** — the thing UPI replaced, rebuilt to be readable. Light, precise and trustworthy rather than a generic finance dashboard: no gradients, no glassmorphism, no emoji icons (one inline-SVG stroke style throughout).
+
+- **Palette:** paper `#f4f6f2`, sheet white, ink navy `#16233d` for text, money green `#0c6b45` as the primary (income, actions, progress), ink navy again for expense so charts never rely on a red/green pair alone, warm amber `#b45309` reserved for nearing a budget limit, and red `#b42318` reserved for over-budget/destructive states. Category colours differ in lightness as well as hue and are always paired with legend labels.
+- **Typography:** Space Grotesk for display and money figures, IBM Plex Sans for body text, both with system fallbacks. `tabular-nums` everywhere money appears, so statement columns line up; a clear scale runs from the statement balance down to helper text.
+- **Signature element:** the statement itself. The summary is one perforated sheet — a punched tear line across the top, net savings set large as the *balance carried forward*, income/expense/savings-rate as dashed ledger lines that reconcile with it. The paste box is ruled like ledger paper, transaction rows are dashed statement entries with category chips and confidence badges, and sections are separated by dashed perforations rather than identical floating cards.
+- **Principles:** hierarchy from size, spacing (4/8pt rhythm) and contrast, not decoration; visible labels and helper text on every field, status announced via `aria-live`, empty states that invite the next action; 44px touch targets, visible focus rings, ≥4.5:1 text contrast, `prefers-reduced-motion` respected, transform/opacity micro-transitions only; donut with centre total + labelled legend, trend bars with direct value labels and a legend; stacked statement entries on phones so nothing scrolls sideways.
+- **Skills applied:** Anthropic `frontend-design` (subject-grounded identity, one memorable element, anti-template checks), Impeccable `craft-floor` (contrast/state/spacing floor; no gradient text, glass, eyebrow kickers or hero-metric template), UI/UX Pro Max quick reference (accessibility, touch, layout, typography, forms and chart rules), and Taste Skill (dashboard starts inside the task, plain language, no decorative chrome).
 
 ## Run locally
 
