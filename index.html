@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KharchaLens — Privacy-first UPI expense analyzer</title>
+<meta name="description" content="Paste UPI/bank SMS or a CSV and see where your money goes. Everything runs in your browser — nothing is uploaded, ever.">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>">
+</head>
+<body>
+<div class="bg-orb orb-a"></div><div class="bg-orb orb-b"></div><div class="bg-orb orb-c"></div>
+
+<header class="topbar glass">
+  <div class="brand"><span class="logo">🔍</span><div>
+    <h1>KharchaLens</h1><p>UPI kharcha, finally visible.</p>
+  </div></div>
+  <div class="privacy-badge" title="All parsing and storage happens in this browser tab. No server, no account, no tracking.">
+    🔒 100% on-device · nothing leaves your browser
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Input -->
+  <section class="card glass input-card">
+    <h2>Add transactions</h2>
+    <label for="paste-box">Paste UPI / bank SMS lines, or simple lines like <code>250 Zomato</code></label>
+    <textarea id="paste-box" rows="7" spellcheck="false"
+      placeholder="Rs.420 debited from a/c XX1234 on 03-11-26 to VPA zomato@paytm&#10;INR 52,000 credited on 01/12/2026 from EMPLOYER SALARY&#10;250 Blinkit groceries&#10;-180 Uber cab"></textarea>
+    <div class="btn-row">
+      <button id="parse-btn" class="btn primary">Analyze pasted text</button>
+      <label class="btn" for="csv-input">⬆ Upload CSV</label>
+      <input id="csv-input" type="file" accept=".csv,text/csv,text/plain" hidden>
+      <button id="sample-btn" class="btn">Load sample data</button>
+      <button id="sample-text-btn" class="btn ghost">Try sample SMS</button>
+    </div>
+    <p class="hint">CSV format: <code>date,description,amount</code> (header optional, debit/credit columns also understood). Negative amount = expense.</p>
+    <p id="input-status" class="status" role="status"></p>
+    <div class="btn-row danger-row">
+      <button id="export-btn" class="btn">⬇ Export categorized CSV</button>
+      <button id="clear-btn" class="btn danger">Clear all data</button>
+    </div>
+  </section>
+
+  <!-- Dashboard -->
+  <section class="stats" aria-label="Summary">
+    <div class="card glass stat"><span>Total income</span><strong id="stat-income" class="pos">₹0</strong><small id="stat-count">0 transactions</small></div>
+    <div class="card glass stat"><span>Total expense</span><strong id="stat-expense" class="neg">₹0</strong><small id="stat-biggest">Biggest: —</small></div>
+    <div class="card glass stat"><span>Net savings</span><strong id="stat-net">₹0</strong><small id="stat-avg">Avg / month: —</small></div>
+    <div class="card glass stat"><span>Savings rate</span><strong id="stat-rate">—</strong><small>of income kept</small></div>
+  </section>
+
+  <section class="card glass">
+    <h2>Where it goes</h2>
+    <div class="donut-wrap">
+      <div id="donut" aria-label="Category breakdown chart"></div>
+      <ul id="category-legend" class="legend"></ul>
+    </div>
+    <p id="donut-empty" class="empty">No expenses yet — paste some SMS above or load the sample data.</p>
+  </section>
+
+  <section class="card glass">
+    <h2>Monthly trend</h2>
+    <div id="trend" aria-label="Monthly income vs expense chart"></div>
+    <p class="hint"><span class="swatch income"></span> Income &nbsp; <span class="swatch expense"></span> Expense</p>
+  </section>
+
+  <section class="card glass">
+    <h2>Top merchants</h2>
+    <ol id="top-merchants" class="merchants"></ol>
+    <p id="merchants-empty" class="empty">Nothing yet.</p>
+  </section>
+
+  <!-- Budgets -->
+  <section class="card glass">
+    <h2>Category budgets</h2>
+    <p class="hint">Monthly limit per category (₹), judged against your latest month's spending. Saved on this device only.</p>
+    <div id="budget-alerts"></div>
+    <div id="budgets"></div>
+  </section>
+
+  <!-- Goal -->
+  <section class="card glass">
+    <h2>Savings goal</h2>
+    <div class="goal-form">
+      <label>Goal name <input id="goal-name" type="text" placeholder="e.g. New phone"></label>
+      <label>Target (₹) <input id="goal-target" type="number" min="0" step="500" placeholder="60000"></label>
+      <label>Already saved (₹) <input id="goal-saved" type="number" min="0" step="500" placeholder="15000"></label>
+      <button id="goal-save" class="btn primary">Save goal</button>
+    </div>
+    <div id="goal-view"></div>
+  </section>
+
+  <!-- Transactions -->
+  <section class="card glass wide">
+    <h2>Transactions <span id="tx-count" class="muted"></span></h2>
+    <p class="hint">Category is auto-detected from keywords — change any dropdown to override it. The override is remembered on this device.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Category</th><th>Why</th><th></th></tr></thead>
+        <tbody id="tx-body"></tbody>
+      </table>
+      <p id="tx-empty" class="empty">No transactions yet.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>KharchaLens runs entirely in your browser — transactions, budgets and goals live in <code>localStorage</code> on this device. Clear them anytime with “Clear all data”.</p>
+</footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
