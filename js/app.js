@@ -5,10 +5,12 @@ import {
 import { SAMPLE_TRANSACTIONS, SAMPLE_TEXT } from './sample-data.js';
 
 const LS = { tx: 'kharchalens.transactions', budgets: 'kharchalens.budgets', goal: 'kharchalens.goal' };
+// Category colours: distinct hues that also differ in lightness, so the
+// donut never relies on a red/green pair alone; legend labels carry the rest.
 const COLORS = {
-  Food: '#fb923c', Travel: '#38bdf8', 'Recharge/Bills': '#a78bfa', Shopping: '#f472b6',
-  Groceries: '#4ade80', Health: '#f87171', Entertainment: '#facc15', Education: '#2dd4bf',
-  Income: '#34d399', Other: '#94a3b8',
+  Food: '#c2410c', Travel: '#0369a1', 'Recharge/Bills': '#6d28d9', Shopping: '#be185d',
+  Groceries: '#15803d', Health: '#b91c1c', Entertainment: '#a16207', Education: '#0f766e',
+  Income: '#0c6b45', Other: '#64748b',
 };
 const DEFAULT_BUDGETS = { Food: 6000, Travel: 4000, 'Recharge/Bills': 16000, Shopping: 5000, Groceries: 8000, Health: 3000, Entertainment: 2000, Education: 3000, Other: 3000 };
 
@@ -39,29 +41,39 @@ function donutSVG(breakdown, total) {
     offset += frac;
     return seg;
   }).join('');
-  return `<svg viewBox="0 0 190 190" role="img" aria-label="Spending by category">${segments}
-    <circle cx="95" cy="95" r="52" fill="rgba(11,16,32,.55)"/></svg>`;
+  return `<svg viewBox="0 0 190 190" role="img" aria-label="Spending by category, total ${formatINR(total)}">
+    <g transform="rotate(-90 95 95)">${segments}</g>
+    <text class="donut-caption" x="95" y="86" text-anchor="middle" font-size="12">Total expense</text>
+    <text class="donut-total" x="95" y="112" text-anchor="middle" font-size="19">${formatINR(total)}</text></svg>`;
 }
 
 function trendSVG(trend) {
-  if (!trend.length) return '<p class="empty">No monthly data yet.</p>';
+  if (!trend.length) return '<p class="empty">No monthly data yet. Add transactions from one or more months and the income-versus-expense trend will be drawn here.</p>';
   const W = 520; const H = 230; const pad = 34; const base = H - 34;
   const max = Math.max(...trend.flatMap((m) => [m.income, m.expense]), 1);
   const slot = (W - pad * 2) / trend.length;
   const bw = Math.min(34, slot / 3);
   const bars = trend.map((m, i) => {
     const x = pad + i * slot + slot / 2;
-    const ih = (m.income / max) * (base - 26);
-    const eh = (m.expense / max) * (base - 26);
+    const ih = (m.income / max) * (base - 52);
+    const eh = (m.expense / max) * (base - 52);
     const label = new Date(`${m.month}-02T00:00:00`).toLocaleDateString('en-IN', { month: 'short', year: '2-digit' });
+    // Stagger the two value labels when the bars are near-equal height,
+    // so the direct labels never collide.
+    const close = Math.abs(ih - eh) < 24;
+    const incomeLabelY = base - ih - (close && ih >= eh ? 22 : 6);
+    const expenseLabelY = base - eh - (close && eh > ih ? 22 : 6);
     return `
-      <rect x="${x - bw - 3}" y="${base - ih}" width="${bw}" height="${ih}" rx="5" fill="#34d399"><title>${label} income ${formatINR(m.income)}</title></rect>
-      <rect x="${x + 3}" y="${base - eh}" width="${bw}" height="${eh}" rx="5" fill="#fb7185"><title>${label} expense ${formatINR(m.expense)}</title></rect>
-      <text x="${x}" y="${base + 20}" text-anchor="middle" fill="#a5b0d6" font-size="12">${esc(label)}</text>
-      <text x="${x}" y="${base - Math.max(ih, eh) - 8}" text-anchor="middle" fill="#eef2ff" font-size="11">net ${formatINR(m.net)}</text>`;
+      <rect x="${x - bw - 3}" y="${base - ih}" width="${bw}" height="${ih}" rx="4" fill="#0c6b45"><title>${label} income ${formatINR(m.income)}</title></rect>
+      <rect x="${x + 3}" y="${base - eh}" width="${bw}" height="${eh}" rx="4" fill="#24365e"><title>${label} expense ${formatINR(m.expense)}</title></rect>
+      <text x="${x - bw / 2 - 3}" y="${incomeLabelY}" text-anchor="middle" fill="#095738" font-size="11" font-weight="600">${formatINR(m.income)}</text>
+      <text x="${x + bw / 2 + 3}" y="${expenseLabelY}" text-anchor="middle" fill="#24365e" font-size="11" font-weight="600">${formatINR(m.expense)}</text>
+      <text x="${x}" y="${base + 20}" text-anchor="middle" fill="#4c5a6e" font-size="12">${esc(label)}</text>
+      <text x="${x}" y="${Math.min(incomeLabelY, expenseLabelY) - 16}" text-anchor="middle" fill="#16233d" font-size="11">net ${formatINR(m.net)}</text>`;
   }).join('');
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly income versus expense">
-    <line x1="${pad}" y1="${base}" x2="${W - pad}" y2="${base}" stroke="rgba(255,255,255,.25)"/>${bars}</svg>`;
+    ${[0.25, 0.5, 0.75, 1].map((f) => `<line x1="${pad}" y1="${base - f * (base - 52)}" x2="${W - pad}" y2="${base - f * (base - 52)}" stroke="#e3e8df"/>`).join('')}
+    <line x1="${pad}" y1="${base}" x2="${W - pad}" y2="${base}" stroke="#16233d" stroke-width="1.5"/>${bars}</svg>`;
 }
 
 // ---------- render ----------
@@ -106,8 +118,8 @@ function renderBudgets(agg) {
   const rows = checkBudgets(monthAgg.byCategory, budgets);
   const alerts = rows.filter((r) => r.status === 'over' || r.status === 'warning');
   $('budget-alerts').innerHTML = alerts.map((r) => r.status === 'over'
-    ? `<p class="alert">⚠ ${esc(r.category)} is over budget by ${formatINR(-r.remaining)} (${formatINR(r.spent)} of ${formatINR(r.limit)}).</p>`
-    : `<p class="alert warning">◐ ${esc(r.category)} is at ${Math.round(r.pct * 100)}% of its ${formatINR(r.limit)} budget.</p>`).join('');
+    ? `<p class="alert"><strong>Over budget:</strong> ${esc(r.category)} is over budget by ${formatINR(-r.remaining)} (${formatINR(r.spent)} of ${formatINR(r.limit)}).</p>`
+    : `<p class="alert warning"><strong>Nearly there:</strong> ${esc(r.category)} is at ${Math.round(r.pct * 100)}% of its ${formatINR(r.limit)} budget.</p>`).join('');
 
   $('budgets').innerHTML = rows.map((r) => `
     <div class="budget-row">
@@ -139,7 +151,7 @@ function renderGoal(agg) {
     return;
   }
   const p = projectGoal(goal, agg.avgMonthlySavings);
-  const when = p.monthsNeeded === 0 ? '🎉 Goal reached!'
+  const when = p.monthsNeeded === 0 ? 'Goal reached — nicely done.'
     : p.projectedDate ? `At your average saving of ${formatINR(agg.avgMonthlySavings)}/month, you reach it in ~${p.monthsNeeded} month${p.monthsNeeded === 1 ? '' : 's'} — around <strong>${new Date(`${p.projectedDate}T00:00:00`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</strong>.`
     : 'Add income transactions so KharchaLens can estimate your monthly saving and project a date.';
   view.innerHTML = `
@@ -162,7 +174,7 @@ function renderTransactions() {
         ${CATEGORIES.map((c) => `<option ${c === tx.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}
       </select></td>
       <td class="why">${tx.matchedKeyword ? `“${esc(tx.matchedKeyword)}”` : 'no keyword'}<span class="conf">${Math.round((tx.confidence ?? 0) * 100)}%</span></td>
-      <td><button class="del" data-del="${esc(tx.id)}" title="Delete transaction" aria-label="Delete ${esc(tx.description)}">✕</button></td>
+      <td><button class="del" data-del="${esc(tx.id)}" title="Delete transaction" aria-label="Delete ${esc(tx.description)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></td>
     </tr>`).join('');
 
   document.querySelectorAll('[data-cat]').forEach((sel) => sel.addEventListener('change', () => {

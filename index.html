@@ -3,104 +3,179 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="design-version" content="v2-kharchalens">
+<meta name="theme-color" content="#f4f6f2">
 <title>KharchaLens — Privacy-first UPI expense analyzer</title>
 <meta name="description" content="Paste UPI/bank SMS or a CSV and see where your money goes. Everything runs in your browser — nothing is uploaded, ever.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='14' cy='14' r='9' fill='none' stroke='%230c6b45' stroke-width='3'/%3E%3Cpath d='M21 21l7 7' stroke='%2316233d' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M9.5 11.5h9M9.5 15.5h6' stroke='%2316233d' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
 </head>
 <body>
-<div class="bg-orb orb-a"></div><div class="bg-orb orb-b"></div><div class="bg-orb orb-c"></div>
+<a class="skip-link" href="#main">Skip to analyzer</a>
 
 <header class="topbar glass">
-  <div class="brand"><span class="logo">🔍</span><div>
-    <h1>KharchaLens</h1><p>UPI kharcha, finally visible.</p>
-  </div></div>
+  <div class="brand">
+    <span class="logo" aria-hidden="true">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="14" cy="14" r="9" stroke="#0c6b45" stroke-width="2.6"/><path d="M21 21l7 7" stroke-width="2.6"/><path d="M9.5 11.5h9M9.5 15.5h6"/></svg>
+    </span>
+    <div>
+      <h1>KharchaLens</h1>
+      <p>UPI kharcha, finally visible — read like a statement, kept like a diary.</p>
+    </div>
+  </div>
   <div class="privacy-badge" title="All parsing and storage happens in this browser tab. No server, no account, no tracking.">
-    🔒 100% on-device · nothing leaves your browser
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.4" fill="currentColor" stroke="none"/></svg>
+    <span><strong>100% on-device.</strong> Nothing leaves your browser.</span>
   </div>
 </header>
 
-<main class="layout">
+<main class="layout" id="main">
   <!-- Input -->
-  <section class="card glass input-card">
-    <h2>Add transactions</h2>
-    <label for="paste-box">Paste UPI / bank SMS lines, or simple lines like <code>250 Zomato</code></label>
-    <textarea id="paste-box" rows="7" spellcheck="false"
-      placeholder="Rs.420 debited from a/c XX1234 on 03-11-26 to VPA zomato@paytm&#10;INR 52,000 credited on 01/12/2026 from EMPLOYER SALARY&#10;250 Blinkit groceries&#10;-180 Uber cab"></textarea>
-    <div class="btn-row">
-      <button id="parse-btn" class="btn primary">Analyze pasted text</button>
-      <label class="btn" for="csv-input">⬆ Upload CSV</label>
-      <input id="csv-input" type="file" accept=".csv,text/csv,text/plain" hidden>
-      <button id="sample-btn" class="btn">Load sample data</button>
-      <button id="sample-text-btn" class="btn ghost">Try sample SMS</button>
+  <section class="card glass input-card" aria-labelledby="add-heading">
+    <div class="section-head">
+      <h2 id="add-heading">Add transactions</h2>
+      <p class="section-note">Paste lines you choose. Nothing is uploaded.</p>
     </div>
-    <p class="hint">CSV format: <code>date,description,amount</code> (header optional, debit/credit columns also understood). Negative amount = expense.</p>
-    <p id="input-status" class="status" role="status"></p>
-    <div class="btn-row danger-row">
-      <button id="export-btn" class="btn">⬇ Export categorized CSV</button>
-      <button id="clear-btn" class="btn danger">Clear all data</button>
+    <div class="input-grid">
+      <div class="paste-field">
+        <label for="paste-box">Paste UPI / bank SMS lines, or simple lines like <code>250 Zomato</code></label>
+        <textarea id="paste-box" rows="7" spellcheck="false" aria-describedby="paste-help input-status"
+          placeholder="Rs.420 debited from a/c XX1234 on 03-11-26 to VPA zomato@paytm&#10;INR 52,000 credited on 01/12/2026 from EMPLOYER SALARY&#10;250 Blinkit groceries&#10;-180 Uber cab"></textarea>
+        <p class="hint" id="paste-help">One transaction per line. Debits, credits and plain amounts are all understood; lines without an amount are skipped and reported back to you.</p>
+      </div>
+      <div class="input-actions">
+        <div class="btn-row">
+          <button id="parse-btn" class="btn primary" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8M8.5 11h5M8.5 8.8h5" opacity="0"/><path d="M8.5 10h5M8.5 13h3"/></svg>
+            Analyze pasted text
+          </button>
+          <label class="btn" for="csv-input">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+            Upload CSV
+          </label>
+          <input id="csv-input" type="file" accept=".csv,text/csv,text/plain" hidden>
+          <button id="sample-btn" class="btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01" stroke-width="2.6"/></svg>
+            Load sample data
+          </button>
+          <button id="sample-text-btn" class="btn ghost" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12z"/><path d="M8.5 10.5h7M8.5 14h4"/></svg>
+            Try sample SMS
+          </button>
+        </div>
+        <p class="hint">CSV format: <code>date,description,amount</code> (header optional, debit/credit columns also understood). Negative amount = expense.</p>
+        <p id="input-status" class="status" role="status" aria-live="polite"></p>
+        <div class="btn-row danger-row">
+          <button id="export-btn" class="btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0l-4-4m4 4l4-4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+            Export categorized CSV
+          </button>
+          <button id="clear-btn" class="btn danger" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0l-.8 12.2a1 1 0 0 1-1 .8H7.8a1 1 0 0 1-1-.8L6 7"/></svg>
+            Clear all data
+          </button>
+        </div>
+      </div>
     </div>
   </section>
 
-  <!-- Dashboard -->
-  <section class="stats" aria-label="Summary">
-    <div class="card glass stat"><span>Total income</span><strong id="stat-income" class="pos">₹0</strong><small id="stat-count">0 transactions</small></div>
-    <div class="card glass stat"><span>Total expense</span><strong id="stat-expense" class="neg">₹0</strong><small id="stat-biggest">Biggest: —</small></div>
-    <div class="card glass stat"><span>Net savings</span><strong id="stat-net">₹0</strong><small id="stat-avg">Avg / month: —</small></div>
-    <div class="card glass stat"><span>Savings rate</span><strong id="stat-rate">—</strong><small>of income kept</small></div>
+  <!-- Statement summary -->
+  <section class="stats" aria-label="Statement summary">
+    <div class="card glass stat stat-net">
+      <span>Net savings <em>balance carried forward</em></span>
+      <strong id="stat-net">₹0</strong>
+      <small id="stat-avg">Avg / month: —</small>
+    </div>
+    <div class="card glass stat stat-line">
+      <span>Total income</span>
+      <strong id="stat-income" class="pos">₹0</strong>
+      <small id="stat-count">0 transactions</small>
+    </div>
+    <div class="card glass stat stat-line">
+      <span>Total expense</span>
+      <strong id="stat-expense" class="neg">₹0</strong>
+      <small id="stat-biggest">Biggest: —</small>
+    </div>
+    <div class="card glass stat stat-line">
+      <span>Savings rate</span>
+      <strong id="stat-rate">—</strong>
+      <small>of income kept</small>
+    </div>
+    <p class="statement-foot">Statement summary, calculated on this device from the transactions listed below. Income minus expense should always reconcile with the balance.</p>
   </section>
 
-  <section class="card glass">
-    <h2>Where it goes</h2>
+  <section class="card glass panel-donut" aria-labelledby="where-heading">
+    <div class="section-head">
+      <h2 id="where-heading">Where it goes</h2>
+      <p class="section-note">Share of total expense</p>
+    </div>
     <div class="donut-wrap">
-      <div id="donut" aria-label="Category breakdown chart"></div>
+      <div id="donut" role="img" aria-label="Category breakdown chart"></div>
       <ul id="category-legend" class="legend"></ul>
     </div>
-    <p id="donut-empty" class="empty">No expenses yet — paste some SMS above or load the sample data.</p>
+    <p id="donut-empty" class="empty">No expenses on the statement yet. Paste a few SMS lines above, upload a CSV, or load the sample data to see the breakdown.</p>
   </section>
 
-  <section class="card glass">
-    <h2>Monthly trend</h2>
-    <div id="trend" aria-label="Monthly income vs expense chart"></div>
-    <p class="hint"><span class="swatch income"></span> Income &nbsp; <span class="swatch expense"></span> Expense</p>
+  <section class="card glass panel-trend" aria-labelledby="trend-heading">
+    <div class="section-head">
+      <h2 id="trend-heading">Monthly trend</h2>
+      <p class="section-note">Income against expense, net labelled</p>
+    </div>
+    <div id="trend" role="img" aria-label="Monthly income versus expense chart"></div>
+    <p class="hint chart-legend"><span class="swatch income"></span> Income <span class="swatch expense"></span> Expense</p>
   </section>
 
-  <section class="card glass">
-    <h2>Top merchants</h2>
+  <section class="card glass panel-merchants" aria-labelledby="merchants-heading">
+    <div class="section-head">
+      <h2 id="merchants-heading">Top merchants</h2>
+      <p class="section-note">By total spent</p>
+    </div>
     <ol id="top-merchants" class="merchants"></ol>
-    <p id="merchants-empty" class="empty">Nothing yet.</p>
+    <p id="merchants-empty" class="empty">No merchants yet — they will be ranked here once transactions are added.</p>
   </section>
 
   <!-- Budgets -->
-  <section class="card glass">
-    <h2>Category budgets</h2>
-    <p class="hint">Monthly limit per category (₹), judged against your latest month's spending. Saved on this device only.</p>
-    <div id="budget-alerts"></div>
+  <section class="card glass panel-budgets" aria-labelledby="budgets-heading">
+    <div class="section-head">
+      <h2 id="budgets-heading">Category budgets</h2>
+      <p class="section-note">Amber at 80%, red when over</p>
+    </div>
+    <p class="hint">Monthly limit per category (₹), judged against your latest month's spending. Saved on this device only — edit a limit and it applies immediately.</p>
+    <div id="budget-alerts" aria-live="polite"></div>
     <div id="budgets"></div>
   </section>
 
   <!-- Goal -->
-  <section class="card glass">
-    <h2>Savings goal</h2>
-    <div class="goal-form">
-      <label>Goal name <input id="goal-name" type="text" placeholder="e.g. New phone"></label>
-      <label>Target (₹) <input id="goal-target" type="number" min="0" step="500" placeholder="60000"></label>
-      <label>Already saved (₹) <input id="goal-saved" type="number" min="0" step="500" placeholder="15000"></label>
-      <button id="goal-save" class="btn primary">Save goal</button>
+  <section class="card glass panel-goal" aria-labelledby="goal-heading">
+    <div class="section-head">
+      <h2 id="goal-heading">Savings goal</h2>
+      <p class="section-note">Projected from your average monthly saving</p>
     </div>
-    <div id="goal-view"></div>
+    <div class="goal-form">
+      <label for="goal-name">Goal name <input id="goal-name" type="text" placeholder="e.g. New phone" autocomplete="off"></label>
+      <label for="goal-target">Target (₹) <input id="goal-target" type="number" min="0" step="500" placeholder="60000" inputmode="decimal"></label>
+      <label for="goal-saved">Already saved (₹) <input id="goal-saved" type="number" min="0" step="500" placeholder="15000" inputmode="decimal"></label>
+      <button id="goal-save" class="btn primary" type="button">Save goal</button>
+    </div>
+    <div id="goal-view" aria-live="polite"></div>
   </section>
 
   <!-- Transactions -->
-  <section class="card glass wide">
-    <h2>Transactions <span id="tx-count" class="muted"></span></h2>
-    <p class="hint">Category is auto-detected from keywords — change any dropdown to override it. The override is remembered on this device.</p>
+  <section class="card glass wide panel-tx" aria-labelledby="tx-heading">
+    <div class="section-head">
+      <h2 id="tx-heading">Transactions <span id="tx-count" class="muted"></span></h2>
+      <p class="section-note">Newest first, like a passbook</p>
+    </div>
+    <p class="hint">Category is auto-detected from keywords — change any dropdown to override it. The override is remembered on this device, and the matched keyword with its confidence stays visible so you can audit every call.</p>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Category</th><th>Why</th><th></th></tr></thead>
+        <thead><tr><th scope="col">Date</th><th scope="col">Description</th><th scope="col" class="th-amt">Amount</th><th scope="col">Category</th><th scope="col">Why</th><th scope="col"><span class="sr-only">Delete</span></th></tr></thead>
         <tbody id="tx-body"></tbody>
       </table>
-      <p id="tx-empty" class="empty">No transactions yet.</p>
+      <p id="tx-empty" class="empty">This page of the ledger is blank. Paste SMS lines or a CSV above — or load the sample data — and every transaction will be entered here with its category and the reason for it.</p>
     </div>
   </section>
 </main>
